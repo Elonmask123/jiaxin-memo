@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>机构级财经资讯聚合 | Pro Market Intel</title>
+<meta name="color-scheme" content="dark light" />
+<style>
+  :root{
+    --bg:#0b0f14;--panel:#0e141b;--card:#111926;--muted:#9bb0c9;--text:#dce7f5;
+    --accent:#3ea6ff;--accent2:#7cffc4;--warn:#ffcc66;--bad:#ff6b6b;--good:#4cd964;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b0f14, #0a0e13 40%, #0b0f14);
+       color:var(--text);font:14px/1.6 system-ui,Segoe UI,Roboto,Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+  header{position:sticky;top:0;z-index:20;background:rgba(11,15,20,.7);backdrop-filter:blur(12px);
+         border-bottom:1px solid #1b2430}
+  .bar{max-width:1200px;margin:auto;padding:12px 16px;display:flex;gap:12px;align-items:center}
+  .logo{font-weight:700;letter-spacing:.3px}
+  .logo b{color:var(--accent)}
+  .spacer{flex:1}
+  button, select, input[type="text"]{
+    background:#0f1722;border:1px solid #223048;color:var(--text);border-radius:10px;padding:10px 12px;
+    box-shadow:var(--shadow);outline:none
+  }
+  button{cursor:pointer}
+  button.primary{background:linear-gradient(90deg,var(--accent),#6ec7ff);color:#07131f;font-weight:700;border:none}
+  button.ghost{background:transparent;border:1px dashed #2a3a52}
+  .pill{padding:6px 10px;border-radius:999px;background:#101826;border:1px solid #213049;color:var(--muted);font-size:12px}
+  main{max-width:1200px;margin:18px auto;padding:0 16px}
+  .grid{display:grid;grid-template-columns:1.1fr .9fr .9fr;gap:14px}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr}}
+  section{background:linear-gradient(180deg,#0f1622,#0b121b);border:1px solid #1e2b3f;border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  section header{position:relative;background:linear-gradient(90deg,rgba(62,166,255,.15),rgba(124,255,196,.06));
+                 border-bottom:1px solid #1d2a3c}
+  section header h2{margin:0;padding:14px 16px;font-size:16px}
+  .list{padding:10px 10px 14px}
+  article{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px;border-radius:12px}
+  article:hover{background:rgba(255,255,255,.03)}
+  .score{width:46px;height:46px;border-radius:12px;background:#0a1520;border:1px solid #233654;display:flex;align-items:center;justify-content:center;
+         font-weight:800}
+  .score.bad{border-color:#4a1e1e;color:#ff9b9b;background:rgba(255,0,0,.06)}
+  .score.good{border-color:#1e4530;color:#98ffcf;background:rgba(0,255,150,.06)}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+  .src{padding:2px 6px;border-radius:6px;border:1px solid #2a3a52;background:#0f1722}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:2px 6px;border-radius:999px;border:1px solid #29405b;color:#9fc6ff}
+  .warn{color:var(--warn)}
+  .footer{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid #1d2a3c}
+  .hint{color:var(--muted);font-size:12px}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;border:1px solid #2a3a52;border-bottom-width:2px;border-radius:6px;padding:3px 6px;color:#b7c9de;background:#0c141f}
+  .empty{padding:18px;color:var(--muted)}
+  .hr{height:1px;background:#152234;margin:8px 0}
+  .toast{position:fixed;right:14px;bottom:14px;background:#0f1722;border:1px solid #274161;border-radius:12px;padding:10px 12px;color:#cfe3ff;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.25s}
+  .toast.show{opacity:1;transform:none}
+  .right-tools{display:flex;gap:8px;align-items:center}
+  .source-editor{display:none;gap:8px;flex-wrap:wrap}
+  .source-editor.show{display:flex}
+  input.small{width:240px}
+</style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="logo">Pro <b>Market</b> Intel</div>
+      <div class="pill" id="last-upd">最后更新：-</div>
+      <div class="spacer"></div>
+      <div class="right-tools">
+        <button id="btn-refresh" class="primary">手动刷新 ⟳</button>
+        <button id="btn-edit" class="ghost">添加/管理来源</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="source-editor" id="source-editor">
+      <input class="small" type="text" id="src-name" placeholder="来源名称（如：上交所公告）" />
+      <input class="small" type="text" id="src-url" placeholder="RSS 地址（支持 http/https）" />
+      <button id="btn-add" class="primary">添加来源</button>
+      <span class="hint">提示：任何中国/国际机构、媒体的 RSS 都可添加；添加后自动纳入排序。</span>
+    </div>
+
+    <div class="grid">
+      <section id="news">
+        <header><h2>① 最新新闻（按影响力 × 时间排序）</h2></header>
+        <div class="list" id="news-list"><div class="empty">加载中…</div></div>
+        <div class="footer">
+          <div class="hint">影响力基于关键词（利率/评级/业绩/监管等）与时效衰减。</div>
+          <div class="tools">
+            <span class="kbd">R</span><span class="hint">刷新</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="opinions">
+        <header><h2>② 最新观点汇总（策略/评论/投行观点）</h2></header>
+        <div class="list" id="opinions-list"><div class="empty">加载中…</div></div>
+        <div class="footer">
+          <div class="hint">自动识别“观点/策略/评论/评级变动”等标签。</div>
+        </div>
+      </section>
+
+      <section id="research">
+        <header><h2>③ 最新研报（评级/目标价/行业深度）</h2></header>
+        <div class="list" id="research-list"><div class="empty">加载中…</div></div>
+        <div class="footer">
+          <div class="hint">来源含：摩根士丹利、高盛等公开研报/洞见栏目。</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">已刷新</div>
+
+<script>
+/** ====== 配置：默认来源（可在 UI 中新增/删除，持久化到 localStorage） ====== */
+// 使用公开 RSS + CORS 代理（allorigins），无需服务器即可本地运行
+const DEFAULT_SOURCES = [
+  // Reuters
+  { name: "Reuters Top",     url: "https://feeds.reuters.com/reuters/topNews", type: "news" },
+  { name: "Reuters Business",url: "https://feeds.reuters.com/reuters/businessNews", type: "news" },
+  { name: "Reuters Markets", url: "https://feeds.reuters.com/reuters/USmarketNews", type: "news" },
+  // Bloomberg（若不可用会被自动跳过）
+  { name: "Bloomberg Markets", url: "https://feeds.bloomberg.com/markets/news.rss", type: "news" },
+  // 投行洞见/研报专栏（更偏观点/研报）
+  { name: "Morgan Stanley Ideas", url: "https://www.morganstanley.com/ideas/rss.xml", type: "opinion" },
+  { name: "Goldman Sachs Insights", url: "https://www.goldmansachs.com/insights/rss.xml", type: "opinion" }
+];
+// 你可以在页面右上角添加中国机构/媒体的 RSS：如交易所公告、券商研究所、媒体财经频道等
+
+const STORAGE_KEY = "pmi.sources.v1";
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 每 5 分钟刷新
+
+/** ====== 工具函数 ====== */
+const $ = (sel) => document.querySelector(sel);
+const now = () => new Date();
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1800);
+}
+function fmtTime(ts){
+  try{
+    const d = new Date(ts);
+    const pad = n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }catch{ return "-"; }
+}
+function minutesDiff(a,b){ return Math.max(0, (a-b)/60000); }
+
+/** 影响力关键词权重（可按需扩充，本地打分，不依赖外部服务） */
+const KEYWORD_WEIGHTS = [
+  // 宏观/政策
+  {k:/CPI|PPI|通胀|inflation|CPI data|就业|失业|jobs report|GDP/i, w: 7},
+  {k:/央行|加息|降息|rate hike|rate cut|利率|yield|dot plot|QE|QT|balance sheet/i, w: 9},
+  {k:/美联储|联储|FOMC|ECB|BoE|BoJ|PBOC|人民银行|央妈/i, w: 10},
+  {k:/关税|制裁|禁令|监管|regulation|SEC|CSRC|证监会/i, w: 7},
+  // 公司事件
+  {k:/earnings|业绩|盈利|亏损|profit|guidance|并购|M&A|重组|破产|bankrupt|IPO/i, w: 8},
+  {k:/downgrade|下调评级|upgrade|上调评级|target price|目标价/i, w: 9},
+  // 市场波动
+  {k:/selloff|暴跌|暴涨|plunge|surge|limit down|circuit breaker/i, w: 8},
+  // 中国相关
+  {k:/中国|A股|沪深|上交所|深交所|北交所|人民币|房市|地产/i, w: 7},
+];
+
+/** 分类关键词 */
+const OPINION_HINTS = /(opinion|view|views|strategy|note|commentary|研判|策略|观点|解读)/i;
+const RESEARCH_HINTS = /(research|analysis|report|whitepaper|primer|deep dive|评级|目标价|研报|覆盖|上调|下调)/i;
+
+/** 通过 allorigins 代理抓取（返回原始文本），避免 CORS */
+async function fetchViaProxy(url){
+  const proxied = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+  const res = await fetch(proxied, { headers:{'x-requested-with':'pmi'} });
+  if(!res.ok) throw new Error(`Fetch failed ${res.status}`);
+  return await res.text();
+}
+
+/** 解析 RSS -> item 列表 */
+function parseRSS(xmlText, srcName){
+  let doc;
+  try{ doc = new DOMParser().parseFromString(xmlText, "text/xml"); }catch{ return []; }
+  const items = Array.from(doc.querySelectorAll("item, entry")).map(el=>{
+    const get = (sel)=> el.querySelector(sel)?.textContent?.trim();
+    const title = get("title") || "";
+    const link = get("link") || el.querySelector("link")?.getAttribute("href") || "";
+    const pub = get("pubDate") || get("updated") || get("published") || "";
+    const desc = get("description") || get("summary") || "";
+    return { title, link, pubDate: pub, desc, source: srcName };
+  });
+  return items;
+}
+
+/** 影响力打分 + 时间衰减 */
+function scoreItem(it){
+  let impact = 2; // 基础分
+  const text = `${it.title} ${it.desc}`.slice(0, 2000);
+  for(const r of KEYWORD_WEIGHTS){ if(r.k.test(text)) impact += r.w; }
+  // 观点/研报标签辅助加权
+  if(OPINION_HINTS.test(text)) impact += 2;
+  if(RESEARCH_HINTS.test(text)) impact += 3;
+
+  // 时间分：0~10，越新越高（2 小时内接近满分）
+  const t = new Date(it.pubDate || Date.now()); const m = minutesDiff(Date.now(), t);
+  const timeScore = Math.max(0, 10 - Math.log(1+m)); // 温和衰减
+  const total = impact*0.65 + timeScore*0.35;
+  return { impact: Math.round(impact), timeScore: Math.round(timeScore*10)/10, total: Math.round(total*10)/10 };
+}
+
+/** 加载 & 渲染 */
+async function loadAll(){
+  const holder = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || { custom:[], disabled:[] };
+  const sources = mergeSources(holder);
+  const rawItems = [];
+  const failures = [];
+
+  for(const s of sources){
+    try{
+      const txt = await fetchViaProxy(s.url);
+      const items = parseRSS(txt, s.name).map(x=>({...x, prefType: s.type || "news"}));
+      rawItems.push(...items);
+    }catch(e){
+      console.warn("Source failed:", s.name, e);
+      failures.push(s.name);
+    }
+  }
+  const enriched = rawItems.map(it => {
+    const sc = scoreItem(it);
+    const kind = RESEARCH_HINTS.test(`${it.title} ${it.desc}`) || /Morgan Stanley|Goldman/i.test(it.source) ? "research"
+               : OPINION_HINTS.test(`${it.title} ${it.desc}`) || /Strategy|Note|Commentary/i.test(it.title) || /Ideas|Insights/i.test(it.source) ? "opinion"
+               : "news";
+    return { ...it, kind, ...sc };
+  });
+
+  const news = enriched.filter(x=>x.kind==="news").sort((a,b)=> b.total - a.total || new Date(b.pubDate)-new Date(a.pubDate));
+  const ops  = enriched.filter(x=>x.kind==="opinion").sort((a,b)=> b.total - a.total || new Date(b.pubDate)-new Date(a.pubDate));
+  const rpts = enriched.filter(x=>x.kind==="research").sort((a,b)=> b.total - a.total || new Date(b.pubDate)-new Date(a.pubDate));
+
+  renderList("#news-list", news.slice(0, 60));
+  renderList("#opinions-list", ops.slice(0, 40));
+  renderList("#research-list", rpts.slice(0, 40));
+
+  $("#last-upd").textContent = "最后更新：" + fmtTime(new Date());
+  if(failures.length) toast(`部分来源无法访问：${failures.join(", ")}`);
+  else toast("已刷新");
+}
+
+function renderList(sel, items){
+  const box = $(sel);
+  if(!items.length){ box.innerHTML = `<div class="empty">暂无数据</div>`; return; }
+  box.innerHTML = "";
+  for(const it of items){
+    const tagList = [];
+    if(/downgrade|upgrade|评级|目标价/i.test(it.title+it.desc)) tagList.push("评级/目标价");
+    if(/earnings|业绩|profit|亏损|guidance/i.test(it.title+it.desc)) tagList.push("业绩");
+    if(/macro|CPI|PPI|利率|央行|FOMC|BoJ|PBOC|ECB|BoE|通胀|GDP/i.test(it.title+it.desc)) tagList.push("宏观");
+    if(/China|中国|A股|上交所|深交所/i.test(it.title+it.desc)) tagList.push("中国相关");
+
+    const cls = it.impact>=12 ? "score bad" : it.impact<=6 ? "score good" : "score";
+    const html = `
+      <article>
+        <div class="${cls}" title="影响分：${it.impact}｜时间分：${it.timeScore}"> ${Math.round(it.total)} </div>
+        <div>
+          <a href="${it.link}" target="_blank" style="color:var(--text);text-decoration:none;font-weight:700">
+            ${escapeHTML(it.title || "[无标题]")}
+          </a>
+          <div class="meta">
+            <span class="src">${escapeHTML(it.source||"")}</span>
+            <span>${fmtTime(new Date(it.pubDate||Date.now()))}</span>
+            <span class="warn">影响分 ${it.impact}</span>
+          </div>
+          <div class="tags">${tagList.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+        </div>
+      </article>
+    `;
+    box.insertAdjacentHTML("beforeend", html);
+  }
+}
+
+function escapeHTML(s){ return s?.replace?.(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])) || s; }
+
+/** 本地来源管理 */
+function mergeSources(holder){
+  const disabled = new Set(holder.disabled || []);
+  const customs = holder.custom || [];
+  const base = DEFAULT_SOURCES.filter(s => !disabled.has(s.name));
+  const merged = [...base];
+  for(const c of customs){
+    if(!disabled.has(c.name)) merged.push(c);
+  }
+  return merged;
+}
+
+function showSourceEditor(show){
+  $("#source-editor").classList.toggle("show", show);
+}
+
+function initSourceEditor(){
+  $("#btn-edit").addEventListener("click", ()=> showSourceEditor(!$("#source-editor").classList.contains("show")));
+  $("#btn-add").addEventListener("click", ()=>{
+    const name = $("#src-name").value.trim();
+    const url = $("#src-url").value.trim();
+    if(!name || !/^https?:\/\//i.test(url)) { toast("请填写正确的名称和 RSS 地址"); return; }
+    const holder = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || { custom:[], disabled:[] };
+    holder.custom = holder.custom || [];
+    // 去重：同名覆盖
+    holder.custom = holder.custom.filter(x=>x.name!==name);
+    holder.custom.push({ name, url, type:"news" });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(holder));
+    $("#src-name").value = ""; $("#src-url").value = "";
+    toast("已添加来源"); loadAll();
+  });
+}
+
+/** 交互、热键与自动刷新 */
+function initUX(){
+  $("#btn-refresh").addEventListener("click", loadAll);
+  document.addEventListener("keydown", (e)=>{ if(e.key.toLowerCase()==="r"){ e.preventDefault(); loadAll(); }});
+  setInterval(loadAll, REFRESH_INTERVAL_MS);
+}
+
+/** 启动 */
+(async function start(){
+  initSourceEditor();
+  initUX();
+  await loadAll();
+})();
+</script>
+</body>
+</html>
